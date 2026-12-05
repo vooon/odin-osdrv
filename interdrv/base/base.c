@@ -821,9 +821,22 @@ static int base_probe(struct platform_device *pdev)
 	struct base_device *ndev;
 	struct resource *res;
 	void __iomem *reg_base;
+	struct clk_bulk_data *clks;
 	int ret;
 
 	CVI_TRACE_BASE(CVI_BASE_DBG_DEBUG, "start\n");
+
+	/*
+	 * The video modules were written for a kernel that leaves every clock
+	 * running, and they touch registers of blocks whose clocks they never
+	 * ask for. Mainline gates unclaimed clocks at boot, and such an access
+	 * then stops the bus. This module is the first one to touch hardware,
+	 * so it turns on, for as long as it is bound, every clock its node
+	 * lists: the video, encoder and NPU clocks of the board.
+	 */
+	ret = devm_clk_bulk_get_all_enabled(dev, &clks);
+	if (ret < 0)
+		return dev_err_probe(dev, ret, "cannot enable the video clocks\n");
 
 	ndev = devm_kzalloc(&pdev->dev, sizeof(*ndev), GFP_KERNEL);
 	if (!ndev)
