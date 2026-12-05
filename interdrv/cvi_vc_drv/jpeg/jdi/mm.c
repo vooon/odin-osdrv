@@ -30,6 +30,7 @@ typedef struct link_struct {
 	struct link_struct *prev;
 } link_t;
 
+#undef MAX
 #define MAX(_a, _b) (_a >= _b ? _a : _b)
 
 typedef enum { LEFT, RIGHT } rotation_dir_t;

@@ -30,7 +30,9 @@ extern int vi_dump_reg;
 	}
 #endif
 
+#undef MIN
 #define MIN(a, b) (((a) < (b))?(a):(b))
+#undef MAX
 #define MAX(a, b) (((a) > (b))?(a):(b))
 #define VI_64_ALIGN(x) (((x) + 0x3F) & ~0x3F)   // for 64byte alignment
 #define VI_256_ALIGN(x) (((x) + 0xFF) & ~0xFF)   // for 256byte alignment

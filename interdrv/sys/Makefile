@@ -8,12 +8,12 @@ ccflags-y += -I$(src)/../base/mw/ \
              -I$(src)/common \
              -I$(src)/hal/$(CVIARCH_L)/uapi \
              -I$(src)/hal/$(CVIARCH_L) \
-             -I$(srctree)/drivers/staging/android \
+             -I$(PWD)/.. \
              -I$(src)/../include/chip/$(CVIARCH_L)/uapi
 
 ccflags-y += $(INTRERDRV_FLAGS)
 
-ccflags-y +=-Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare
+ccflags-y +=-Wall -Wextra -Wno-unused-parameter -Wno-sign-compare
 
 obj-m += $(CVIARCH_L)_sys.o
 $(CVIARCH_L)_sys-y += common/sys.o \

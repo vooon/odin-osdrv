@@ -6489,7 +6489,7 @@ int cvitest_venc_main(int argc, char **argv)
 			ret = 0;
 			goto BAILOUT;
 		}
-		sched_setscheduler(thread_id[i], SCHED_RR, &param);
+		cvi_sched_setscheduler(thread_id[i], SCHED_RR, &param);
 	}
 
 	for (i = 0; i < gNumInstance; i++) {

@@ -2,7 +2,7 @@
 #define _CVI_VIP_VPSS_PROC_H_
 
 #include <linux/seq_file.h>
-#include <generated/compile.h>
+#include <linux/utsname.h>
 
 #include <vpss_ctx.h>
 #include <linux/cvi_base_ctx.h>

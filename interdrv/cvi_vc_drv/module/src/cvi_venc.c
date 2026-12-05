@@ -49,6 +49,7 @@
 #define VCODEC_SHARE_MEM_SIZE                                                  \
 	(VCODEC_VENC_SHARE_MEM_SIZE + VCODEC_VDEC_SHARE_MEM_SIZE)
 
+#undef MIN
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 
 #define SET_DEFAULT_RC_PARAM(RC)                                               \
@@ -3114,7 +3115,7 @@ CVI_S32 CVI_VENC_StartRecvFrame(VENC_CHN VeChn,
 					VeChn);
 				return CVI_FAILURE;
 			}
-			sched_setscheduler(pVbCtx->thread, SCHED_RR, &param);
+			cvi_sched_setscheduler(pVbCtx->thread, SCHED_RR, &param);
 			SEMA_POST(&pChnVars->sem_send);
 		}
 	}
@@ -6971,7 +6972,7 @@ CVI_S32 cvi_VENC_CB_SendFrame(CVI_S32 VpssGrp, CVI_S32 VpssChn, CVI_S32 VpssChn1
 						priChn);
 					goto SBM_CB_FAILURE;
 				}
-				sched_setscheduler(pSbmHandle->pSBMSendFrameThread, SCHED_RR, &param);
+				cvi_sched_setscheduler(pSbmHandle->pSBMSendFrameThread, SCHED_RR, &param);
 			}
 		}
 

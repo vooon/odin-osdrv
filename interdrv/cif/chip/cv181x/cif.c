@@ -3,13 +3,14 @@
 #include <linux/interrupt.h>
 #include <linux/of_platform.h>
 #include <linux/of_reserved_mem.h>
-#include <linux/of_gpio.h>
+#include <linux/gpio.h>
+#include <linux/gpio/consumer.h>
 #include <linux/platform_device.h>
 #include <linux/delay.h>
 #include <linux/iommu.h>
 #include <linux/irq.h>
 #include <linux/reset.h>
-#include <generated/compile.h>
+#include <linux/utsname.h>
 #include <linux/io.h>
 #include <linux/clk.h>
 #include <linux/cvi_defines.h>
@@ -2378,7 +2379,7 @@ static int cif_reset_snsr_gpio(struct cvi_cif_dev *dev,
 		return -EINVAL;
 
 	link = &dev->link[devno];
-	reset = (link->snsr_rst_pol == OF_GPIO_ACTIVE_LOW) ? 0 : 1;
+	reset = (link->snsr_rst_pol == CIF_GPIO_ACTIVE_LOW) ? 0 : 1;
 
 	if (!gpio_is_valid(link->snsr_rst_pin))
 		return 0;
@@ -2848,6 +2849,7 @@ static int _init_resource(struct platform_device *pdev)
 	struct cvi_cif_dev *dev;
 	int i;
 	struct cvi_link *link;
+	struct gpio_desc *rst_gpiod;
 
 	dev = dev_get_drvdata(&pdev->dev);
 	if (!dev) {
@@ -2939,13 +2941,32 @@ static int _init_resource(struct platform_device *pdev)
 		link = &dev->link[i];
 		link->dev = &pdev->dev;
 		link->mac_clk = RX_MAC_CLK_400M;
-		link->snsr_rst_pin = of_get_named_gpio_flags(pdev->dev.of_node,
-				"snsr-reset", i, &link->snsr_rst_pol);
-		if (link->snsr_rst_pin < 0)
-			break;
-
-		if (gpio_request(link->snsr_rst_pin, "snsr-rst-gpio"))
+		/*
+		 * of_get_named_gpio_flags() is gone and with it the way to
+		 * read a GPIO from a property of any name: the property is
+		 * now "snsr-reset-gpios" (it was "snsr-reset"). The
+		 * descriptor is requested here; the rest of the driver goes
+		 * on using the GPIO number with the raw value and the
+		 * polarity kept in snsr_rst_pol.
+		 * As before, a pin that cannot be requested (the vendor
+		 * device tree lists one pin for all three links) ends the
+		 * probe successfully, without the reset controls below.
+		 */
+		rst_gpiod = devm_gpiod_get_index(&pdev->dev, "snsr-reset", i,
+						 GPIOD_ASIS);
+		if (IS_ERR(rst_gpiod)) {
+			link->snsr_rst_pin = PTR_ERR(rst_gpiod);
+			if (PTR_ERR(rst_gpiod) == -ENOENT)
+				break;
+			if (PTR_ERR(rst_gpiod) == -EPROBE_DEFER)
+				return -EPROBE_DEFER;
+			dev_info(&pdev->dev, "snsr-reset-gpios[%d] not requested: %ld\n",
+				 i, PTR_ERR(rst_gpiod));
 			return 0;
+		}
+		link->snsr_rst_pin = desc_to_gpio(rst_gpiod);
+		link->snsr_rst_pol = gpiod_is_active_low(rst_gpiod) ?
+				     CIF_GPIO_ACTIVE_LOW : 0;
 
 		dev_info(&pdev->dev, "rst_pin = %d, pol = %d\n",
 			link->snsr_rst_pin, link->snsr_rst_pol);
@@ -3214,7 +3235,7 @@ static int dbg_hdler(struct cvi_cif_dev *dev, char const *input)
 		link = &dev->link[a];
 		ctx = &link->cif_ctx;
 
-		reset = (link->snsr_rst_pol == OF_GPIO_ACTIVE_LOW) ? 0 : 1;
+		reset = (link->snsr_rst_pol == CIF_GPIO_ACTIVE_LOW) ? 0 : 1;
 
 		if (!gpio_is_valid(link->snsr_rst_pin))
 			return 0;
@@ -3511,9 +3532,10 @@ static struct platform_device cvi_cif_pdev = {
 };
 #endif
 
+CVI_PLATFORM_REMOVE_WRAPPER(cvi_cif_remove)
 static struct platform_driver cvi_cif_pdrv = {
 	.probe      = cvi_cif_probe,
-	.remove     = cvi_cif_remove,
+	.remove     = CVI_PLATFORM_REMOVE(cvi_cif_remove),
 	.driver     = {
 		.name		= "cif",
 		.owner		= THIS_MODULE,

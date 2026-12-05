@@ -24,6 +24,7 @@
 		}                                                              \
 	} while (0)
 #define HEIGHT(_tree) (_tree == NULL ? -1 : _tree->height)
+#undef MAX
 #define MAX(_a, _b) (_a >= _b ? _a : _b)
 
 typedef enum { LEFT, RIGHT } rotation_dir_t;

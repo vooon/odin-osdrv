@@ -90,6 +90,7 @@ typedef struct _jpu_mm_struct {
 	} while (0)
 #define VMEM_HEIGHT(_tree) (_tree == NULL ? -1 : _tree->height)
 
+#undef MAX
 #define MAX(_a, _b) (_a >= _b ? _a : _b)
 #if 0
 typedef enum { LEFT, RIGHT } rotation_dir_t;

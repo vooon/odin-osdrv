@@ -4,7 +4,7 @@
 #include <linux/uaccess.h>
 #include <linux/platform_device.h>
 #include <linux/version.h>
-#include <generated/compile.h>
+#include <linux/utsname.h>
 
 #include <base_ctx.h>
 #include <linux/cvi_comm_venc.h>

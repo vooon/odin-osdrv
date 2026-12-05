@@ -37,6 +37,7 @@
 #include <asm/cacheflush.h>
 #include <linux/of.h>
 #include <linux/version.h>
+#include <linux/vmalloc.h>
 #if (KERNEL_VERSION(4, 15, 0) <= LINUX_VERSION_CODE)
 #include <linux/sched/signal.h>
 #endif
@@ -51,6 +52,7 @@
 #include "tpu_platform.h"
 
 #include "ion.h"
+#include "cvitek/cvitek_ion_alloc.h"
 
 #define CVI_TPU_CDEV_NAME "cvi-tpu"
 #define CVI_TPU_CLASS_NAME "cvi-tpu"
@@ -940,13 +942,13 @@ static int cvi_tpu_map_dmabuf(struct cvi_tpu_device *ndev, unsigned long arg,
 		goto err_attach;
 	}
 
-	sgt = dma_buf_map_attachment(attachment, direction);
+	sgt = cvi_dma_buf_map_attachment(attachment, direction);
 	if (IS_ERR(sgt)) {
 		ret = -EINVAL;
 		goto err_map;
 	}
 
-	dma_buf_unmap_attachment(attachment, sgt, direction);
+	cvi_dma_buf_unmap_attachment(attachment, sgt, direction);
 
 err_map:
 	dma_buf_detach(dma_buf, attachment);
@@ -967,11 +969,7 @@ static int cvi_tpu_cache_flush(struct cvi_tpu_device *ndev, unsigned long arg)
 		dev_err(ndev->dev, "copy c user fail\n");
 		return ret;
 	}
-#if (KERNEL_VERSION(5, 10, 0) <= LINUX_VERSION_CODE) && defined(__riscv)
-	arch_sync_dma_for_device(flush_arg.paddr, flush_arg.size, DMA_TO_DEVICE);
-#else
-	__dma_map_area(phys_to_virt(flush_arg.paddr), flush_arg.size, DMA_TO_DEVICE);
-#endif
+	cvi_cache_flush_phys(flush_arg.paddr, flush_arg.size);
 
 	smp_mb();	/*memory barrier*/
 	return 0;
@@ -988,11 +986,7 @@ static int cvi_tpu_cache_invalidate(struct cvi_tpu_device *ndev,
 		dev_err(ndev->dev, "copy from user fail\n");
 		return ret;
 	}
-#if (KERNEL_VERSION(5, 10, 0) <= LINUX_VERSION_CODE) && defined(__riscv)
-	arch_sync_dma_for_device(invalidate_arg.paddr, invalidate_arg.size, DMA_FROM_DEVICE);
-#else
-	__dma_map_area(phys_to_virt(invalidate_arg.paddr), invalidate_arg.size, DMA_FROM_DEVICE);
-#endif
+	cvi_cache_invalidate_phys(invalidate_arg.paddr, invalidate_arg.size);
 
 	smp_mb();	/*memory barrier*/
 	return 0;
@@ -1117,7 +1111,7 @@ int cvi_tpu_register_cdev(struct cvi_tpu_device *ndev)
 {
 	int ret;
 
-	npu_class = class_create(THIS_MODULE, CVI_TPU_CLASS_NAME);
+	npu_class = cvi_class_create(CVI_TPU_CLASS_NAME);
 	if (IS_ERR(npu_class)) {
 		pr_err("create class failed\n");
 		return PTR_ERR(npu_class);
@@ -1312,9 +1306,10 @@ static const struct of_device_id cvi_tpu_match[] = {
 };
 MODULE_DEVICE_TABLE(of, cvi_tpu_match);
 
+CVI_PLATFORM_REMOVE_WRAPPER(cvi_tpu_remove)
 static struct platform_driver cvi_tpu_driver = {
 	.probe = cvi_tpu_probe,
-	.remove = cvi_tpu_remove,
+	.remove = CVI_PLATFORM_REMOVE(cvi_tpu_remove),
 	.driver = {
 			.owner = THIS_MODULE,
 			.name = "cvi-tpu",
@@ -1327,3 +1322,4 @@ module_platform_driver(cvi_tpu_driver);
 MODULE_AUTHOR("Wellken Chen<wellken.chen@cvitek.com.tw>");
 MODULE_DESCRIPTION("Cvitek SoC TPU driver");
 MODULE_LICENSE("GPL");
+CVI_IMPORT_DMA_BUF_NS;

@@ -4,7 +4,9 @@
 #define VIP_ALIGNMENT 0x40
 #define GOP_ALIGNMENT 0x10
 
+#undef MIN
 #define MIN(a, b) (((a) < (b))?(a):(b))
+#undef MAX
 #define MAX(a, b) (((a) > (b))?(a):(b))
 #define UPPER(x, y) (((x) + ((1 << (y)) - 1)) >> (y))   // for alignment
 

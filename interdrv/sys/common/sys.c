@@ -382,7 +382,7 @@ EXPORT_SYMBOL_GPL(sys_ion_get_memory_state);
 
 CVI_S32 sys_cache_invalidate(CVI_U64 addr_p, void *addr_v, CVI_U32 u32Len)
 {
-	arch_sync_dma_for_device(addr_p, u32Len, DMA_FROM_DEVICE);
+	cvi_cache_invalidate_phys(addr_p, u32Len);
 
 	/*	*/
 	smp_mb();
@@ -392,7 +392,7 @@ EXPORT_SYMBOL_GPL(sys_cache_invalidate);
 
 CVI_S32 sys_cache_flush(CVI_U64 addr_p, void *addr_v, CVI_U32 u32Len)
 {
-	arch_sync_dma_for_device(addr_p, u32Len, DMA_TO_DEVICE);
+	cvi_cache_flush_phys(addr_p, u32Len);
 
 	/*  */
 	smp_mb();
@@ -412,9 +412,9 @@ static CVI_S32 sys_cache_op_userv(unsigned long arg, enum enum_cache_op op_code)
 	}
 
 	if (op_code == enum_cache_op_invalid)
-		arch_sync_dma_for_device(ioctl_arg.addr_p, ioctl_arg.size, DMA_FROM_DEVICE);
+		cvi_cache_invalidate_phys(ioctl_arg.addr_p, ioctl_arg.size);
 	else if (op_code == enum_cache_op_flush)
-		arch_sync_dma_for_device(ioctl_arg.addr_p, ioctl_arg.size, DMA_TO_DEVICE);
+		cvi_cache_flush_phys(ioctl_arg.addr_p, ioctl_arg.size);
 
 	/*	*/
 	smp_mb();
@@ -926,9 +926,10 @@ static const struct of_device_id cvitek_sys_match[] = {
 };
 MODULE_DEVICE_TABLE(of, cvitek_sys_match);
 
+CVI_PLATFORM_REMOVE_WRAPPER(cvi_sys_remove)
 static struct platform_driver cvitek_sys_driver = {
 	.probe = cvi_sys_probe,
-	.remove = cvi_sys_remove,
+	.remove = CVI_PLATFORM_REMOVE(cvi_sys_remove),
 	.driver = {
 			.owner = THIS_MODULE,
 			.name = CVI_SYS_DEV_NAME,
@@ -940,4 +941,5 @@ module_platform_driver(cvitek_sys_driver);
 MODULE_AUTHOR("Wellken Chen<wellken.chen@cvitek.com.tw>");
 MODULE_DESCRIPTION("Cvitek SoC SYS driver");
 MODULE_LICENSE("GPL");
+CVI_IMPORT_DMA_BUF_NS;
 

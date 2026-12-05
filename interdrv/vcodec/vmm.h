@@ -62,6 +62,7 @@ typedef struct _video_mm_struct {
 	} while (0)
 #define VMEM_HEIGHT(_tree) (_tree == NULL ? -1 : _tree->height)
 
+#undef MAX
 #define MAX(_a, _b) (_a >= _b ? _a : _b)
 
 typedef enum { LEFT, RIGHT } rotation_dir_t;

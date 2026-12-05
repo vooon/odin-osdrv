@@ -32,7 +32,9 @@ struct cvi_link {
 	unsigned int			crop_top;
 	unsigned int			distance_fp;
 	int				snsr_rst_pin;
-	enum of_gpio_flags		snsr_rst_pol;
+	/* 0 or CIF_GPIO_ACTIVE_LOW (the value of the former OF_GPIO_ACTIVE_LOW) */
+	int				snsr_rst_pol;
+#define CIF_GPIO_ACTIVE_LOW	0x1
 	union {
 		struct cvi_csi_status	sts_csi;
 		struct cvi_lvds_status	sts_lvds;

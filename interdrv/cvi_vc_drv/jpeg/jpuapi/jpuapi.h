@@ -7,10 +7,12 @@
 #include "rcKernel/cvi_rc_kernel.h"
 
 #ifndef MAX
+#undef MAX
 #define MAX(A, B) ((A >= B) ? A : B)
 #endif
 
 #ifndef MIN
+#undef MIN
 #define MIN(A, B) ((A <= B) ? A : B)
 #endif
 
