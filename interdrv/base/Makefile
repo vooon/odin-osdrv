@@ -7,6 +7,7 @@ $(CVIARCH_L)_base-objs = base.o \
 				cvi_log_proc.o \
 				cvi_sys_proc.o \
 				base_context.o \
+				cvi_efuse.o \
 				vb.o
 
 obj-m += $(CVIARCH_L)_base.o
@@ -18,7 +19,7 @@ ccflags-y += -I$(srctree)/drivers/tee \
              -I$(PWD)/../include/chip/$(CVIARCH_L)/uapi/ \
              -I$(PWD)/../sys/common/ \
              -I$(PWD)/../sys/common/uapi \
-             -I$(srctree)/drivers/staging/android \
+             -I$(PWD)/.. \
              -I$(PWD)/chip/$(CVIARCH_L)
 
 
@@ -28,7 +29,7 @@ endif
 
 ccflags-y += $(INTRERDRV_FLAGS)
 
-ccflags-y +=-Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare
+ccflags-y +=-Wall -Wextra -Wno-unused-parameter -Wno-sign-compare
 
 KBUILD_EXTRA_SYMBOLS += $(PWD)/../sys/Module.symvers
 

@@ -7,7 +7,9 @@
 
 #include <linux/delay.h>
 #include <linux/types.h>
+#ifndef __KERNEL__
 #include <stdbool.h>
+#endif
 
 #include <rgn_common.h>
 

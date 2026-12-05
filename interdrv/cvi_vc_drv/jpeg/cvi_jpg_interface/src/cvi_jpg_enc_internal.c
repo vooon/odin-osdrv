@@ -24,6 +24,7 @@
 #ifdef MAX
 #undef MAX
 #endif
+#undef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 
 #ifdef CLIP3
@@ -1512,8 +1513,6 @@ int cviJpgEncGetInputDataBuf(CVIJpgHandle jpgHandle, void *data)
 	pJpgInst = (JpgEncHandle)jpgHandle;
 	pEncInfo = &pJpgInst->JpgInfo.encInfo;
 
-	if (NULL == pEncInfo->pFrame)
-		return JPG_RET_WRONG_CALL_SEQUENCE;
 	if (NULL == data)
 		return JPG_RET_INVALID_PARAM;
 

@@ -1802,9 +1802,10 @@ static struct platform_device cvi_vpss_pdev = {
 };
 #endif
 
+CVI_PLATFORM_REMOVE_WRAPPER(cvi_vpss_remove)
 static struct platform_driver cvi_vpss_pdrv = {
 	.probe      = cvi_vpss_probe,
-	.remove     = cvi_vpss_remove,
+	.remove     = CVI_PLATFORM_REMOVE(cvi_vpss_remove),
 	.driver     = {
 		.name           = "vpss",
 		.owner          = THIS_MODULE,

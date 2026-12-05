@@ -7,7 +7,7 @@ ccflags-y +=	-I$(src)/../include/uapi \
 				-I$(src)/hal/$(CVIARCH_L) \
 				-I$(srctree)/drivers/tee \
 				-I$(srctree)/arch/arm64/include \
-				-I$(srctree)/drivers/staging/android/ion \
+				-I$(PWD)/../ion \
 				-I$(src)/../include/chip/$(CVIARCH_L)/uapi/linux
 
 obj-m += $(CVIARCH_L)_tpu.o

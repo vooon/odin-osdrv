@@ -5,3 +5,16 @@ endif
 ifeq ("$(CVIARCH)", "CV180X")
 ccflags-y += -D__CV180X__
 endif
+
+# The ION allocator is carried in ../ion as a module of its own (it was
+# part of the vendor 5.10 kernel): "ion/ion.h" and
+# "ion/cvitek/cvitek_ion_alloc.h" resolve against this directory.
+ccflags-y += -I$(PWD)/..
+ifneq ($(notdir $(patsubst %/,%,$(PWD))),ion)
+KBUILD_EXTRA_SYMBOLS += $(PWD)/../ion/Module.symvers
+endif
+
+# Kernel API compatibility (mainline 7.3): renamed interfaces, and stand-ins
+# for headers that only the vendor kernel had.
+ccflags-y += -include $(PWD)/../include/cvi_kcompat.h
+ccflags-y += -I$(PWD)/../include/compat

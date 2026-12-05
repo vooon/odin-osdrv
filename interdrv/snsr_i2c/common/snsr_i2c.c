@@ -3,7 +3,9 @@
 #include <linux/interrupt.h>
 #include <linux/of_platform.h>
 #include <linux/of_reserved_mem.h>
-#include <linux/of_gpio.h>
+#include <linux/gpio.h>
+#include <linux/of.h>
+#include <linux/of_address.h>
 #include <linux/platform_device.h>
 #include <linux/delay.h>
 #include <linux/iommu.h>
@@ -87,6 +89,36 @@ static int snsr_i2c_write(struct cvi_i2c_dev *dev, struct isp_i2c_data *i2c)
 	return ret == 1 ? 0 : -EIO;
 }
 
+/*
+ * The vendor kernel's DesignWare I2C driver knows a private message flag,
+ * I2C_M_WRSTOP: put a STOP after this message and carry on with the next
+ * one of the same i2c_transfer() call. Mainline has no such flag; the same
+ * sequence on the wire (every queued write ends with a STOP) is produced
+ * by sending the messages one transfer at a time. The gap between two
+ * messages is then a full transfer turn-around, not a FIFO refill.
+ */
+#ifdef I2C_M_WRSTOP
+#define SNSR_I2C_BURST_FLAGS I2C_M_WRSTOP
+static int snsr_i2c_burst_transfer(struct i2c_adapter *adap, struct i2c_msg *msgs, int num)
+{
+	return i2c_transfer(adap, msgs, num);
+}
+#else
+#define SNSR_I2C_BURST_FLAGS 0
+static int snsr_i2c_burst_transfer(struct i2c_adapter *adap, struct i2c_msg *msgs, int num)
+{
+	int i, ret;
+
+	for (i = 0; i < num; i++) {
+		ret = i2c_transfer(adap, &msgs[i], 1);
+		if (ret != 1)
+			return ret < 0 ? ret : -EIO;
+	}
+
+	return num;
+}
+#endif
+
 static int snsr_i2c_burst_queue(struct cvi_i2c_dev *dev, struct isp_i2c_data *i2c)
 {
 	struct i2c_client *client;
@@ -134,7 +166,7 @@ static int snsr_i2c_burst_queue(struct cvi_i2c_dev *dev, struct isp_i2c_data *i2
 	msg->addr = i2c->dev_addr;
 	msg->buf = tx;
 	msg->len = idx;
-	msg->flags = I2C_M_WRSTOP;
+	msg->flags = SNSR_I2C_BURST_FLAGS;
 
 	ctx->addr_bytes = i2c->addr_bytes;
 	ctx->data_bytes = i2c->data_bytes;
@@ -293,7 +325,7 @@ static int snsr_i2c_burst_fire(struct cvi_i2c_dev *dev, uint32_t i2c_dev)
 		do_gettimeofday(&tv);
 		t1 = tv.tv_sec * 1000000 + tv.tv_usec;
 #endif
-		ret = i2c_transfer(adap, ctx->msg, ctx->msg_idx);
+		ret = snsr_i2c_burst_transfer(adap, ctx->msg, ctx->msg_idx);
 		if (ret == ctx->msg_idx) {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
 			ktime_get_real_ts64(&ts);
@@ -349,11 +381,35 @@ static int snsr_i2c_register_cb(struct platform_device *pdev,
 	return vip_sys_register_cmm_cb(0, dev, snsr_i2c_ioctl);
 }
 
+/*
+ * Number of the I2C controller as the SoC counts them (I2C0..I2C4), whatever
+ * order the adapters were registered in. The vendor kernel kept it in a
+ * field it added to struct i2c_adapter (i2c_idx), filled in by its i2c-dev
+ * from the controller's node name; here it is derived from the controller's
+ * register address. Other adapters keep their adapter number.
+ */
+static int snsr_i2c_adapter_idx(struct i2c_adapter *adap)
+{
+	struct device_node *np = adap->dev.of_node;
+	struct resource res;
+
+	if (!np && adap->dev.parent)
+		np = adap->dev.parent->of_node;
+
+	if (np && !of_address_to_resource(np, 0, &res) &&
+	    res.start >= 0x04000000 && res.start <= 0x04040000 &&
+	    !(res.start & 0xffff))
+		return (res.start - 0x04000000) >> 16;
+
+	return adap->nr;
+}
+
 static int _init_resource(struct platform_device *pdev)
 {
 	struct i2c_adapter *i2c_adap;
 	struct cvi_i2c_dev *dev = dev_get_drvdata(&pdev->dev);
 	int i = 0;
+	int i2c_idx;
 
 	if (!dev)
 		return -ENODEV;
@@ -364,9 +420,10 @@ static int _init_resource(struct platform_device *pdev)
 		i2c_adap = i2c_get_adapter(i);
 		if (!i2c_adap)
 			continue;
-		dev_info(&pdev->dev, "i2c:-------hook %d\n", i2c_adap->i2c_idx);
-		if (i2c_adap->i2c_idx < I2C_MAX_NUM) {
-			ctx = &dev->ctx[i2c_adap->i2c_idx];
+		i2c_idx = snsr_i2c_adapter_idx(i2c_adap);
+		dev_info(&pdev->dev, "i2c:-------hook %d\n", i2c_idx);
+		if (i2c_idx >= 0 && i2c_idx < I2C_MAX_NUM) {
+			ctx = &dev->ctx[i2c_idx];
 			if (!ctx->client) {
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
 				ctx->client = i2c_new_client_device(i2c_adap, &cvi_info);
@@ -377,7 +434,7 @@ static int _init_resource(struct platform_device *pdev)
 				if (!ctx->buf)
 					return -ENOMEM;
 			} else
-				dev_err(&pdev->dev, "duplicate i2c_adpa idx %d\n", i2c_adap->i2c_idx);
+				dev_err(&pdev->dev, "duplicate i2c_adpa idx %d\n", i2c_idx);
 
 		}
 		i2c_put_adapter(i2c_adap);
@@ -457,9 +514,10 @@ static struct platform_device cvi_snsr_i2c_pdev = {
 	.id		= PLATFORM_DEVID_NONE,
 };
 
+CVI_PLATFORM_REMOVE_WRAPPER(cvi_snsr_i2c_remove)
 static struct platform_driver cvi_snsr_i2c_pdrv = {
 	.probe      = cvi_snsr_i2c_probe,
-	.remove     = cvi_snsr_i2c_remove,
+	.remove     = CVI_PLATFORM_REMOVE(cvi_snsr_i2c_remove),
 	.driver     = {
 		.name		= "snsr_i2c",
 		.owner		= THIS_MODULE,

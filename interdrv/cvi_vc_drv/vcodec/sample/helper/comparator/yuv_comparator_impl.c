@@ -40,6 +40,7 @@ typedef struct {
 } Context;
 
 #ifndef MAX
+#undef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #endif
 static Uint32 Calculate(Context *ctx)

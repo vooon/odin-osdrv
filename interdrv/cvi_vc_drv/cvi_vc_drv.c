@@ -1,5 +1,8 @@
 #include <linux/cvi_base_ctx.h>
 #include <linux/slab.h>
+#include <linux/module.h>
+#include <linux/of.h>
+#include <linux/platform_device.h>
 #include <linux/rwsem.h>
 #include <base_cb.h>
 #include <base_ctx.h>
@@ -1400,7 +1403,7 @@ static int cvi_vc_drv_register_cdev(struct cvi_vc_drv_device *vdev)
 	int err = 0;
 	int i = 0;
 
-	vdev->cvi_vc_class = class_create(THIS_MODULE, CVI_VC_DRV_CLASS_NAME);
+	vdev->cvi_vc_class = cvi_class_create(CVI_VC_DRV_CLASS_NAME);
 	if (IS_ERR(vdev->cvi_vc_class)) {
 		pr_err("create class failed\n");
 		return PTR_ERR(vdev->cvi_vc_class);
@@ -1821,6 +1824,7 @@ void cvi_vc_drv_write_vc_reg(REG_TYPE eRegType, unsigned long addr,
 	writel(data, reg_addr);
 }
 
+CVI_PLATFORM_REMOVE_WRAPPER(cvi_vc_drv_remove)
 static struct platform_driver cvi_vc_drv_platform_driver = {
 	.driver = {
 		.name = CVI_VC_DRV_PLATFORM_DEVICE_NAME,
@@ -1828,7 +1832,7 @@ static struct platform_driver cvi_vc_drv_platform_driver = {
 		.of_match_table = cvi_vc_drv_match_table,
 	},
 	.probe = cvi_vc_drv_probe,
-	.remove = cvi_vc_drv_remove,
+	.remove = CVI_PLATFORM_REMOVE(cvi_vc_drv_remove),
 };
 
 static int __init cvi_vc_drv_init(void)

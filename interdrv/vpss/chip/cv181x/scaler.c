@@ -5537,11 +5537,7 @@ void sclr_engine_cmdq_rgnex(struct sclr_rgnex_cfg *cfgs, u8 cnt, uintptr_t cmdq_
 
 	cmd_start[cmd_idx-1].reg.intr_end = 1;
 	cmd_start[cmd_idx-1].reg.intr_last = 1;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)) && defined(__riscv)
-	arch_sync_dma_for_device((phys_addr_t)cmdq_addr, 0x2000, DMA_TO_DEVICE);
-#else
-	__dma_map_area((void *)cmdq_addr, 0x2000, DMA_TO_DEVICE);
-#endif
+	cvi_cache_flush_phys(virt_to_phys((void *)cmdq_addr), 0x2000);
 
 	cmdQ_intr_ctrl(reg_base + REG_SCL_CMDQ_BASE, 0x02);
 	cmdQ_engine(reg_base + REG_SCL_CMDQ_BASE, (uintptr_t)virt_to_phys((void *)cmdq_addr),

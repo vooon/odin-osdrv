@@ -20,7 +20,7 @@ extern "C" {
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 #include <linux/uaccess.h>
-#include <generated/compile.h>
+#include <linux/utsname.h>
 
 #include <base_ctx.h>
 #include <linux/cvi_comm_venc.h>

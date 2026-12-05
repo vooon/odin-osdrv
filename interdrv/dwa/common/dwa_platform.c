@@ -610,9 +610,10 @@ static SIMPLE_DEV_PM_OPS(dwa_pm_ops, dwa_suspend, dwa_resume);
 static SIMPLE_DEV_PM_OPS(dwa_pm_ops, NULL, NULL);
 #endif
 
+CVI_PLATFORM_REMOVE_WRAPPER(cvi_dwa_remove)
 static struct platform_driver cvi_dwa_driver = {
 	.probe      = cvi_dwa_probe,
-	.remove     = cvi_dwa_remove,
+	.remove     = CVI_PLATFORM_REMOVE(cvi_dwa_remove),
 	.driver     = {
 		.name		= "cvi-dwa",
 		.owner		= THIS_MODULE,

@@ -4,7 +4,7 @@
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 #include <linux/version.h>
-#include <generated/compile.h>
+#include <linux/utsname.h>
 
 #include <linux/cvi_base_ctx.h>
 

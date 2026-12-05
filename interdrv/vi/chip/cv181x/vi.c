@@ -1,6 +1,6 @@
 #include <vi.h>
 #include <linux/cvi_base_ctx.h>
-#include <linux/of_gpio.h>
+#include <linux/gpio.h>
 #include <proc/vi_dbg_proc.h>
 #include <proc/vi_proc.h>
 #include <proc/vi_isp_proc.h>
@@ -4683,7 +4683,7 @@ int vi_create_thread(struct cvi_vi_dev *vdev, enum E_VI_TH th_id)
 			return -1;
 		}
 
-		sched_setscheduler(vdev->vi_th[th_id].w_thread, SCHED_FIFO, &param);
+		cvi_sched_setscheduler(vdev->vi_th[th_id].w_thread, SCHED_FIFO, &param);
 
 		vdev->vi_th[th_id].flag = 0;
 		atomic_set(&vdev->vi_th[th_id].thread_exit, 0);

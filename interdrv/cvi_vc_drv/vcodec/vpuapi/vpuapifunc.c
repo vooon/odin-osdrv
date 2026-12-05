@@ -22,9 +22,11 @@
 #include "wave/common/common_regdefine.h"
 #include "wave/wave4/wave4_regdefine.h"
 #ifndef MIN
+#undef MIN
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #endif
 #ifndef MAX
+#undef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #endif
 #define MAX_LAVEL_IDX 16

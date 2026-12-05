@@ -6,7 +6,9 @@
 #define MAX_GOP_SIZE 8
 #define PARA_CHANGE_RC_SEQ_INIT
 
+#undef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
+#undef MIN
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define CLIP3(a, b, c) (MIN(b, MAX(a, c)))
 #define ABS(a) ((a >= 0) ? a : -a)

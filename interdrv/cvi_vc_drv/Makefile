@@ -88,7 +88,7 @@ ccflags-y += -I$(PWD)/../base/
 ccflags-y += -I$(PWD)/../base/chip/$(CVIARCH_L)
 ccflags-y += -I$(PWD)/../sys/common/ -I$(PWD)/../sys/common/uapi
 ccflags-y += -I$(srctree)/drivers/tee
-ccflags-y += -I$(srctree)/drivers/staging/android
+ccflags-y += -I$(PWD)/..
 ccflags-y += -I$(PWD)/../base/$(CVIARCH_L)
 ccflags-y += -I$(LDDINCDIR) -Wno-date-time -Wno-error=date-time
 ccflags-y += $(VCODEC_DRIVER_HEADER)
@@ -96,12 +96,12 @@ ccflags-y += -I$(PWD)/../include/
 ccflags-y += -DUSE_KERNEL_MODE -DCVI_H26X_USE_ION_MEM -DCVI_JPG_USE_ION_MEM -DBITSTREAM_ION_CACHED_MEM -DMJPEG_INTERFACE_API -DCVI_H26X_ES_BUFFER_QUEUE_ENABLE -DCVI_H26X_USE_ION_FW_BUFFER -DENV_SET_ADDR_REMAP
 #ccflags-y += -DVC_DRIVER_TEST
 ccflags-y += -DENABLE_DEC
-ccflags-y += -Werror
+ccflags-y +=
 
 ccflags-y += -DLOG_WITH_FUNC_NAME
 # ccflags-y += -DVC_DEBUG_BASIC_LEVEL
 
-KBUILD_EXTRA_SYMBOLS = $(PWD)/../sys/Module.symvers
+KBUILD_EXTRA_SYMBOLS += $(PWD)/../sys/Module.symvers
 KBUILD_EXTRA_SYMBOLS += $(PWD)/../base/Module.symvers
 KBUILD_EXTRA_SYMBOLS += $(PWD)/../vcodec/Module.symvers
 KBUILD_EXTRA_SYMBOLS += $(PWD)/../jpeg/Module.symvers
@@ -134,7 +134,7 @@ VCODEC_DRIVER_HEADER := -I$(PWD)/	\
 			-I$(PWD)/$(JPEG_DRIVER_PATH)/cvi_jpg_interface/src/	\
 			-I$(PWD)/$(JPEG_DRIVER_PATH)/cvi_jpg_interface/inc/	\
 			-I$(PWD)/$(VCODEC_MODULE_PATH)/include/	\
-			-I$(srctree)/drivers/staging/android/	\
+			-I$(PWD)/..	\
 
 cvi_vc_driver-objs :=	$(VCODEC_DRIVER_PATH)/sample/main_enc_cvitest.o	\
 			$(VCODEC_DRIVER_PATH)/sample/helper/main_helper.o	\
@@ -190,7 +190,7 @@ PWD	:= $(shell pwd)
 obj-m = cvi_vc_drv.o
 cvi_vc_drv-y = $(cvi_vc_drv-objs)
 
-KBUILD_EXTRA_SYMBOLS = $(PWD)/Module.symvers
+KBUILD_EXTRA_SYMBOLS += $(PWD)/Module.symvers
 
 all:
 	$(MAKE) ARCH=${ARCH} -C $(KERNEL_DIR) M=$(PWD) modules

@@ -9,11 +9,13 @@ extern "C" {
 #ifdef MAX
 #undef MAX
 #endif
+#undef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 
 #ifdef MIN
 #undef MIN
 #endif
+#undef MIN
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 
 #ifdef CLIP
